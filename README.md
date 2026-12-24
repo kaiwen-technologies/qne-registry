@@ -8,6 +8,7 @@ The module registry and automated source-first publishing pipeline for Qne.
 pnpm install --frozen-lockfile
 pnpm test        # types, workflow lint, tests
 pnpm validate    # repository content and the vendored contract
+node tests/make-interop.js <empty-dir>   # signed sample set for checking a client; throwaway keys
 ```
 
 | Path | Content |

@@ -13,6 +13,8 @@ Status: Accepted. Date: 2026-12-24. All of these are reversible and only restric
 7. **No build step yet.** A module ships static files from `ui/`; `src/` is not compiled. A bundler needs its own sandboxed build design (spec 46) first.
 8. **The PR gate runs the base branch's code** over the head's files.
 9. **Plain JavaScript with JSDoc types.** Node 22.16 does not strip TypeScript types without an experimental flag.
+10. **No look-alike names.** An unofficial publisher's display name may not resemble an official one. The check covers common look-alikes, not all of Unicode.
+11. **Every packaged Markdown file** follows the restricted subset, which also refuses email addresses.
 
 ## Consequences
 
