@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseStrictJson } from './json.js';
+import { impersonators } from './names.js';
 import { validateModule } from './module.js';
 import { schemaProblems } from './schema.js';
 import { isRange } from './semver.js';
@@ -105,6 +106,10 @@ export function loadRepository(root, { only, policy = loadPolicy(root) } = {}) {
   const problems = [];
   const publishers = loadPublishers(root, problems);
   const revocations = loadRevocations(root, problems);
+  const names = [...publishers.values()].map((p) => ({ id: p.publisherId, displayName: p.displayName }));
+  for (const id of impersonators(names, policy.officialPublishers)) {
+    problems.push(`publishers/${id}.json: displayName is too close to an official publisher's`);
+  }
   const modules = moduleDirs(root, problems).filter((dir) => !only || only.includes(dir)).map((dir) => {
     const result = validateModule(join(root, dir));
     const found = [...result.problems];

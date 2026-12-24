@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { affectedModules, changedPaths } from '../scripts/affected.js';
 import { parseStrictJson } from './json.js';
 import { loadPolicy, loadPublishers, loadRepository, moduleDirs } from './repo.js';
-import { compareReleases, isVersion } from './semver.js';
+import { compareReleases, isReleaseVersion, isVersion } from './semver.js';
 
 function manifestAt(root, dir) {
   const path = join(root, dir, 'manifest.json');
@@ -86,7 +86,7 @@ export function checkPullRequest({ base, head, authorId }) {
     const after = inHead.includes(dir) ? manifestAt(head, dir) : null;
     if (before && after && isVersion(before.version)) {
       // A merged version is immutable, so every change needs a higher one.
-      if (!/^\d+\.\d+\.\d+$/.test(after.version) || !/^\d+\.\d+\.\d+$/.test(before.version)
+      if (!isReleaseVersion(after.version) || !isReleaseVersion(before.version)
         || compareReleases(after.version, before.version) <= 0) {
         problems.push(`${dir}: changed files need a version higher than ${before.version}`);
       }

@@ -1,7 +1,13 @@
+import { readFileSync } from 'node:fs';
+
 // The registry never evaluates ranges; it only guarantees that what it publishes
 // parses the same way in Rust's `semver` crate, which the client uses. npm
 // `semver` reads the same strings differently (bare "1.2.3", comma lists), so it
 // is deliberately not used.
+
+/** The pattern the catalog schema applies, so a release cannot fail there later. */
+const RELEASE = new RegExp(JSON.parse(readFileSync(new URL('../schemas/common.v1.schema.json', import.meta.url), 'utf8')).$defs.releaseVersion.pattern);
+export const isReleaseVersion = (text) => RELEASE.test(text);
 
 const NUM = '(0|[1-9]\\d*)';
 const PRE_ID = '(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)';

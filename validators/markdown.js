@@ -7,8 +7,10 @@ const RULES = [
   [/\]\((?!https:\/\/)/, 'links must start with https://'],
   [/\]:/, 'reference-style links are not allowed'],
   [/(javascript|vbscript|data|file|mailto|xmpp):(?=\S)/i, 'this URL scheme is not allowed'],
-  [/http:\/\//i, 'http:// links are not allowed'],
-  [/(?<!https:\/\/)\bwww\./i, 'write https:// before www.'],
+  [/(http|ftp):\/\//i, 'http:// and ftp:// links are not allowed'],
+  // GFM links www. after "_", "*" or "~" too, so no word boundary is assumed.
+  [/(?<!https:\/\/)www\./i, 'write https:// before www.'],
+  [/[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]@[A-Za-z0-9_-]+\.[A-Za-z0-9_-]|<[^\s<>]*@[^\s<>]*>/, 'email addresses become links and are not allowed'],
 ];
 
 /** @param {Buffer} bytes @returns {string[]} */

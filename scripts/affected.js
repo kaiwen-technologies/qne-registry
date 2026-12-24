@@ -1,5 +1,5 @@
 // Which modules a change touches. Usage: node scripts/affected.js <base-dir> <head-dir>
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { moduleDirs } from '../validators/repo.js';
@@ -32,6 +32,10 @@ export function changedPaths(base, head) {
   const after = hashes(head);
   const changed = [...new Set([...before.map.keys(), ...after.map.keys()])]
     .filter((path) => before.map.get(path) !== after.map.get(path)).sort();
+  // The root node_modules is skipped above, so a committed one would be invisible.
+  if (lstatSync(join(head, 'node_modules'), { throwIfNoEntry: false })) {
+    after.problems.push('node_modules must not be committed');
+  }
   return { changed, problems: after.problems };
 }
 

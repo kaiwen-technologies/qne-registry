@@ -6,7 +6,7 @@ import { parseStrictJson } from './json.js';
 import { validateManifest } from './manifest.js';
 import { markdownProblems } from './markdown.js';
 import { schemaProblems } from './schema.js';
-import { isVersion } from './semver.js';
+import { isReleaseVersion } from './semver.js';
 import { isSafeRelativePath, listFiles } from './tree.js';
 
 export const LIMITS = { files: 1000, file: 5 * 1024 * 1024, total: 20 * 1024 * 1024 };
@@ -82,8 +82,8 @@ export function validateModule(dir) {
 
   const manifest = checked.manifest;
   // Stricter than the manifest contract: see ADR-0001.
-  if (!isVersion(manifest.version) || /[-+]/.test(manifest.version)) {
-    problems.push('published versions must be plain x.y.z');
+  if (!isReleaseVersion(manifest.version)) {
+    problems.push('published versions must be plain x.y.z with at most 15 digits per number');
   }
   if (listing.moduleId !== manifest.id) problems.push('listing.moduleId differs from the manifest id');
   if (listing.publisher !== manifest.publisher) problems.push('listing.publisher differs from the manifest publisher');
@@ -125,6 +125,12 @@ export function validateModule(dir) {
     if (!listing.locales.includes(locale)) problems.push(`description for undeclared locale ${locale}`);
     if (!isSafeRelativePath(path) || !sizes.has(path)) problems.push(`description is missing: ${path}`);
     else if ((sizes.get(path) ?? 0) > 64 * KiB) problems.push(`${path} is larger than 64 KiB`);
+  }
+
+  // Every Markdown file that ships may be rendered, not only the descriptions.
+  for (const [path, size] of sizes) {
+    if (!isPackaged(path) || !/\.md$/i.test(path)) continue;
+    if (size > 256 * KiB) problems.push(`${path} is larger than 256 KiB`);
     else problems.push(...markdownProblems(read(path)).map((p) => `${path}: ${p}`));
   }
 
