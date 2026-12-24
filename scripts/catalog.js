@@ -1,6 +1,6 @@
 // Release metadata and catalog generation. A catalog is only ever derived from
 // the previous one: releases and revocations are never altered or dropped.
-import { closeSync, fsyncSync, openSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { impersonators } from '../validators/names.js';
 import { schemaProblems } from '../validators/schema.js';
 import { compareReleases } from '../validators/semver.js';
 import { sha256 } from '../validators/vendor.js';
@@ -83,6 +83,11 @@ export function buildCatalog({ previous, publishers, officialPublishers, candida
     }
   }
 
+  const reserved = officialPublishers.flatMap((id) => (publishers.has(id) ? [{ id, displayName: publishers.get(id).displayName }] : []));
+  const names = new Map([...reserved, ...entries.values()].map((p) => [p.id, p]));
+  const posing = impersonators([...names.values()], officialPublishers);
+  if (posing.length) throw new Error(`publisher ${posing[0]}: displayName is too close to an official publisher's`);
+
   const revoked = new Map([...(previous?.revocations ?? []), ...revocations].map((r) => [`${r.moduleId} ${r.versions} ${r.revokedAt}`, r]));
   const catalog = {
     schemaVersion: 1,
@@ -95,21 +100,4 @@ export function buildCatalog({ previous, publishers, officialPublishers, candida
   };
   assertCatalog(catalog, 'catalog');
   return catalog;
-}
-
-/** Readers see the old file or the new one, never a partial write. */
-export function writeAtomic(path, bytes) {
-  const temp = `${path}.${process.pid}.tmp`;
-  try {
-    const fd = openSync(temp, 'wx');
-    try {
-      writeFileSync(fd, bytes);
-      fsyncSync(fd);
-    } finally {
-      closeSync(fd);
-    }
-    renameSync(temp, path);
-  } finally {
-    rmSync(temp, { force: true });
-  }
 }

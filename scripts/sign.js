@@ -4,9 +4,10 @@
 // --append adds a signature to an existing envelope (thresholds, root rotation).
 // Node built-ins only.
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { writeAtomic } from './atomic.js';
 import { PAYLOAD_TYPES, keyId, loadPrivateKey, signEnvelope } from './dsse.js';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -51,5 +52,5 @@ if (artifacts) {
 
 const existing = append ? JSON.parse(readFileSync(out, 'utf8')) : undefined;
 const envelope = signEnvelope(PAYLOAD_TYPES[type], payload, loadPrivateKey(secret), existing);
-writeFileSync(out, `${JSON.stringify(envelope)}\n`);
+writeAtomic(out, Buffer.from(`${JSON.stringify(envelope)}\n`));
 console.log(`signed ${type} version ${document.version} with key ${envelope.signatures.at(-1).keyid}`);
