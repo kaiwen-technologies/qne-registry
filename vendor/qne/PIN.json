@@ -1,0 +1,33 @@
+{
+  "repository": "kaiwen-technologies/qne",
+  "commit": "102400942e69143b11196737dc64aa9c27fe41b9",
+  "files": {
+    "fixtures/manifests/invalid-schema/backslash-entrypoint.json": "8ffd246e0b8ed174011622739286502eab5b98407d8d8aeb2aa0228bfb386c54",
+    "fixtures/manifests/invalid-schema/bad-version.json": "7de4e20dbe449e97937034c50c7236b796c7079e53453a9740de467e50166519",
+    "fixtures/manifests/invalid-schema/missing-risk.json": "e13f7ade335f5c742b0825e6604342c6fbb0fabfbd7b31fb18dc3077366fad6e",
+    "fixtures/manifests/invalid-schema/no-platform.json": "96f373c5eb9b298948ba65d6d8e52dc03bb4999179a565b5f803b7fa60c33cbe",
+    "fixtures/manifests/invalid-schema/single-segment-id.json": "4ab67be7641da5871d152ea91279e152b6efcb7df3c93a9f5c1315b7d0da0c9a",
+    "fixtures/manifests/invalid-schema/unknown-activation-event.json": "8c6b07e44e0bf29353a27ab7d3999217d4560528fc427622c53b49baa5511fb9",
+    "fixtures/manifests/invalid-schema/unknown-capability.json": "b68b15601c771e72a025606728cc618fdffc0f5c6f64420d58f00b8a343a2b3c",
+    "fixtures/manifests/invalid-schema/unknown-field.json": "50d751327d0fbb7db4b541cb82bbe4b10c1173176b183fdfc8c6ae96b620c032",
+    "fixtures/manifests/invalid-schema/unknown-tier.json": "095cdb5208d3b3a4aa8ac17ab5041fa439d50fd67ab879e5103f2d0f8389a278",
+    "fixtures/manifests/invalid-schema/wrong-schema-version.json": "a95bdf62ee9eaf58ea3aa466eba6b6b70ffc8a9a77ec179bbb5a05d3ca0f9b55",
+    "fixtures/manifests/invalid-semantic/duplicate-capability.json": "61d0996797c4aad3c71e93cef56ccd90a355cdbbf40fa055472d643b75f813b2",
+    "fixtures/manifests/invalid-semantic/duplicate-id.json": "f74a90d774ceb8a39fa71474469edf316e23fa915b262298ce41bff7f208d73d",
+    "fixtures/manifests/invalid-semantic/duplicate-path.json": "4dde8ba166af5f1bc24c00794f37df31ad3c36bc3eccf51ca7ef8dcd514b1bf0",
+    "fixtures/manifests/invalid-semantic/foreign-namespace.json": "e36c5586b45b1cc9bd94a8a6056a7277221d3d77077b4dcb71279511ddf9cf7f",
+    "fixtures/manifests/invalid-semantic/network-without-hosts.json": "cd6a2ee3c6e1268b152fd26c416f8d26dd38fc36484f05ffd2dfb389d5f9f9dc",
+    "fixtures/manifests/invalid-semantic/parent-cycle.json": "335163a3eb868632ebdf55cfcc5caa4f0be49d9263c3680bcc3436972a511da8",
+    "fixtures/manifests/invalid-semantic/prefix-not-boundary.json": "6272f056933df0885153a54f5adab501d34bb688ed939d53606bcf7d21ea2026",
+    "fixtures/manifests/invalid-semantic/self-dependency.json": "30e7caba8052e006ff745db8a54604fe5c3daca1b831fa68a29aa673810dd255",
+    "fixtures/manifests/invalid-semantic/traversal-entrypoint.json": "22df105d7209a3f203244092ffb7315e2f6fedd2957b8fc8e1a1409cd72d1957",
+    "fixtures/manifests/invalid-semantic/unconfirmed-high-risk.json": "1e94ae02d65328d26485eec9d1a75d96435db31315417de372dbe8f2bf5c8f7f",
+    "fixtures/manifests/invalid-semantic/undeclared-activation.json": "3a654c649517e8d1eb4f7ea62a58d74c2e600cea705f68ef95798768c2f88fd6",
+    "fixtures/manifests/invalid-semantic/unknown-parent.json": "e54e6aa347b1ae20d392107020c34459a2bb18fd8b959ce99f273e4c61d10adf",
+    "fixtures/manifests/invalid-semantic/unknown-undo.json": "de6b914fdbb4f5f633d511e034bd87719e11062c7169f3ac5fe8578c5ac44fc3",
+    "fixtures/manifests/invalid-semantic/wildcard-host.json": "fa7f10b5124e55fcf057bc9c39d7a2515035b38347ed8242026e705d81efc08a",
+    "fixtures/manifests/valid/full.json": "36ce5207849ef8d07e870214132144c6d9760ea709eeb7bf3efc04077a25f33b",
+    "fixtures/manifests/valid/minimal.json": "b267880895d40e8cee58e4911e1b996e532925b7ff69d39266606002454a2044",
+    "schemas/module-manifest.v1.schema.json": "8bff9fe09396722093e8608c4bcb946124617a585df65bb8e2f08d9a6a5af38b"
+  }
+}
