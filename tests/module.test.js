@@ -40,6 +40,9 @@ const hostile = {
   'unknown top level entry': [file('.npmrc', 'x=1'), /unexpected entry/],
   'hidden node_modules': [file('ui/node_modules/x.exe', 'MZ'), /file type/],
   'HTML in Markdown': [file('store/descriptions/en.md', 'Hi <img src=x onerror=alert(1)>'), /raw HTML/],
+  'HTML in README': [file('README.md', '<img src=x onerror=alert(1)>'), /README\.md: raw HTML/],
+  'script link in CHANGELOG': [file('CHANGELOG.md', '[x](javascript:alert(1))'), /CHANGELOG\.md: links must/],
+  'image in packaged ui Markdown': [file('ui/help/a.md', '![x](https://x.io/a.png)'), /ui\/help\/a\.md: images/],
   'script lifecycle hook': [file('package.json', { scripts: { postinstall: 'node steal.js' } }), /postinstall/],
   'nested lifecycle hook': [file('src/package.json', { scripts: { prepare: 'x' } }), /prepare/],
   'insecure link': [listing((l) => { l.links.repository = 'http://example.com'; }), /pattern/],
@@ -74,7 +77,8 @@ test('rejects links inside a module without following them', (t) => {
 test('the Markdown subset refuses HTML, images and non-https targets', () => {
   const bad = ['<script>1</script>', '<!-- x -->', '<javascript:alert(1)>', '![a](https://x.io/a.png)', '[a](javascript:alert(1))',
     '[a](javascript\\:alert(1))', '[a](&#106;avascript:1)', '[a]( https://x.io)', '[a](//x.io)', '[a]: https://x.io', '[a]:\n x',
-    'see http://x.io', 'see www.x.io', 'mailto:a@x.io'];
+    'see http://x.io', 'see www.x.io', 'mailto:a@x.io',
+    '_www.evil.example_', '*www.evil.example*', 'a@evil.example', '<1@evil.example>', '<a@localhost>', 'ftp://x.io'];
   for (const text of bad) assert.notDeepEqual(markdownProblems(Buffer.from(text)), [], text);
   assert.deepEqual(markdownProblems(Buffer.from('# T\n\n2 < 3, see [docs](https://www.x.io/a).\n')), []);
 });

@@ -6,7 +6,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { buildRelease, readPublished } from '../scripts/build-release.js';
-import { buildCatalog, writeAtomic } from '../scripts/catalog.js';
+import { writeAtomic } from '../scripts/atomic.js';
+import { buildCatalog } from '../scripts/catalog.js';
 import { PAYLOAD_TYPES, keyId, rawPublicKey, signEnvelope, verifyEnvelope } from '../scripts/dsse.js';
 import { schemaProblems } from '../validators/schema.js';
 import { sha256 } from '../validators/vendor.js';
@@ -159,6 +160,99 @@ test('signing refuses a wrong digest, a wrong artifact, a bad or missing key', (
   refused(sign(['--type', 'root', '--in', join(out, 'root.json'), '--sha256', sha256(bytes), '--out', target], key.env), /cannot be satisfied/);
   put(join(out, 'artifacts/official.counter-1.0.0.wmod'), 'swapped');
   refused(sign(args(digest), key.env), /artifact does not match/);
+});
+
+test('a tampered previous catalog or root is not built upon', () => {
+  const [rootKey, catalogKey] = [newKey(), newKey()];
+  const { catalog } = build(makeRepository(), null);
+  const work = tempDir();
+  const [rootPath, catalogPath] = [join(work, 'root.dsse.json'), join(work, 'catalog.dsse.json')];
+  const envelope = (type, value, key) => signEnvelope(PAYLOAD_TYPES[type], Buffer.from(JSON.stringify(value)), key.privateKey);
+  const swapped = (good, value) => ({ ...good, payload: Buffer.from(JSON.stringify(value)).toString('base64') });
+  const root = rootDocument(rootKey, catalogKey);
+  const goodRoot = envelope('root', root, rootKey);
+  const goodCatalog = envelope('catalog', catalog, catalogKey);
+  put(rootPath, goodRoot);
+  put(catalogPath, goodCatalog);
+  assert.equal(readPublished(catalogPath, rootPath).version, 1);
+
+  put(catalogPath, swapped(goodCatalog, { ...catalog, version: 9 }));
+  assert.throws(() => readPublished(catalogPath, rootPath), /catalog: 0 valid signatures/);
+  put(catalogPath, goodCatalog);
+  put(rootPath, swapped(goodRoot, { ...root, version: 2 }));
+  assert.throws(() => readPublished(catalogPath, rootPath), /root: 0 valid signatures/);
+});
+
+test('a release cannot change publisher or manifest hash', () => {
+  const { catalog } = build(makeRepository(), null);
+  const [module] = catalog.modules;
+  const publishers = new Map(['qne-official', 'qne-other'].map((id) => [id, { publisherId: id, displayName: id }]));
+  const next = (publisher, release) => buildCatalog({
+    previous: catalog, publishers, officialPublishers: [...publishers.keys()], revocations: [], now: LATER,
+    candidates: [{ id: module.id, publisher, category: module.category, tags: module.tags, release }],
+  });
+  const [release] = module.releases;
+  assert.equal(next('qne-official', release).version, 2);
+  assert.throws(() => next('qne-other', release), /cannot change publisher/);
+  assert.throws(() => next('qne-official', { ...release, manifestSha256: '0'.repeat(64) }), /different content/);
+});
+
+test('the catalog refuses a publisher posing as official', () => {
+  const repo = makeRepository();
+  addCommunityModule(repo, 'alice', STRANGER);
+  editJson(join(repo, 'policies/publishing.json'), (p) => { p.communityPublishing = true; });
+  const { catalog } = build(repo, null);
+  const publishers = new Map([['alice', { publisherId: 'alice', displayName: 'Qne-0fficial' }]]);
+  assert.throws(() => buildCatalog({
+    previous: catalog, publishers, officialPublishers: ['qne-official'], candidates: [], revocations: [], now: LATER,
+  }), /too close to an official publisher/);
+});
+
+test('signing refuses expired metadata and a wrong artifact size', () => {
+  const key = newKey();
+  const { out, catalog } = build(makeRepository(), null);
+  const target = join(tempDir(), 'out.json');
+  const attempt = (change, pattern) => {
+    const value = structuredClone(catalog);
+    change(value);
+    const bytes = Buffer.from(JSON.stringify(value));
+    const input = join(tempDir(), 'catalog.json');
+    put(input, bytes);
+    const result = sign(['--type', 'catalog', '--in', input, '--sha256', sha256(bytes), '--out', target,
+      '--artifacts', join(out, 'artifacts')], key.env);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, pattern);
+    assert.ok(!existsSync(target));
+  };
+  attempt((c) => { c.expiresAt = '2000-01-01T00:00:00Z'; }, /already expired/);
+  attempt((c) => { c.modules[0].releases[0].size += 1; }, /artifact does not match/);
+});
+
+test('a key is bound to its id', () => {
+  const [rootKey, catalogKey, other] = [newKey(), newKey(), newKey()];
+  const root = rootDocument(rootKey, catalogKey);
+  root.keys[catalogKey.id] = other.entry;
+  const envelope = signEnvelope(PAYLOAD_TYPES.catalog, Buffer.from('{}'), other.privateKey);
+  envelope.signatures[0].keyid = catalogKey.id;
+  assert.throws(() => verifyEnvelope(envelope, root, 'catalog'), /0 valid signatures/);
+});
+
+test('the signer needs nothing but Node built-ins', () => {
+  for (const file of ['sign.js', 'dsse.js', 'atomic.js']) {
+    for (const [, from] of readFileSync(join(ROOT, 'scripts', file), 'utf8').matchAll(/from '([^']+)'/g)) {
+      assert.match(from, /^(node:|\.\/(dsse|atomic)\.js$)/, `${file} imports ${from}`);
+    }
+  }
+});
+
+test('the interoperability set can be produced', () => {
+  const out = join(tempDir(), 'set');
+  const result = spawnSync(process.execPath, [join(ROOT, 'tests/make-interop.js'), out], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const catalog = readPublished(join(out, 'catalog.dsse.json'), join(out, 'root.dsse.json'));
+  for (const module of catalog.modules) {
+    assert.equal(sha256(readFileSync(join(out, `${module.id}-1.0.0.wmod`))), module.releases[0].sha256);
+  }
 });
 
 test('verification needs the threshold of distinct role keys over the exact bytes', () => {

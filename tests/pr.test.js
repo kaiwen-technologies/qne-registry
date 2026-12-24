@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, rmSync } from 'node:fs';
+import { cpSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { affectedModules } from '../scripts/affected.js';
@@ -50,11 +50,55 @@ test('official modules, revocations and policy cannot be taken over by a PR', ()
   const revocation = { schemaVersion: 1, moduleId: 'official.counter', versions: '*', reason: 'x', revokedAt: '2026-01-01T00:00:00Z' };
   fails(pullRequest((head) => put(join(head, 'revocations/a.json'), revocation)), /only maintainers/);
   assert.deepEqual(pullRequest((head) => put(join(head, 'revocations/a.json'), revocation), OWNER).problems, []);
-  // Policy comes from base: the head cannot open the official namespace to itself.
-  fails(pullRequest((head) => {
+});
+
+test('a publisher that the head declares official gains nothing', () => {
+  const revocation = { schemaVersion: 1, moduleId: 'official.counter', versions: '*', reason: 'x', revokedAt: '2026-01-01T00:00:00Z' };
+  // With the head's policy alice's owner would be a maintainer.
+  const result = pullRequest((head) => {
     editJson(join(head, 'policies/publishing.json'), (p) => p.officialPublishers.push('alice'));
-    editJson(join(head, COMMUNITY, 'manifest.json'), (m) => { m.runtime.tier = 'trusted'; m.version = '1.0.1'; });
-  }), /trusted tier is reserved/);
+    put(join(head, 'revocations/a.json'), revocation);
+    edit(head, 'modules/official/counter');
+    bump(head, 'modules/official/counter');
+  });
+  assert.deepEqual(result.problems.map((p) => p.replace(/^modules\/official\/counter\/\S+:/, 'official:')).sort(), [
+    'official: modules/official is maintainer only',
+    'official: modules/official is maintainer only',
+    'revocations/a.json: only maintainers add revocations',
+  ]);
+});
+
+test('the gate stops at links without reading further', (t) => {
+  let linked = true;
+  const result = pullRequest((head) => {
+    edit(head); // would also be reported as a missing version bump
+    try {
+      symlinkSync(tempDir(), join(head, 'outside'), 'junction');
+    } catch {
+      linked = false;
+    }
+  });
+  if (!linked) return t.skip('links cannot be created here');
+  assert.deepEqual(result.problems, ['symbolic link is not allowed: outside']);
+});
+
+test('a committed root node_modules is rejected', () => {
+  fails(pullRequest((head) => put(join(head, 'node_modules/ajv/index.js'), '1')), /node_modules must not be committed/);
+});
+
+test('versions the catalog cannot hold fail at the gate', () => {
+  fails(pullRequest((head) => bump(head, COMMUNITY, '1000000000000000.0.0')), /at most 15 digits/);
+});
+
+test('a publisher cannot take a look-alike of an official name', () => {
+  for (const name of ['QNE-Official', 'Qne 0fficial', '\uff31ne\u200b official', 'Qne \u043effici\u0430l', 'QNE OFF\u00cdC\u0399AL']) {
+    fails(pullRequest((head) => {
+      editJson(join(head, 'publishers/alice.json'), (p) => { p.displayName = name; });
+    }), /too close to an official publisher/);
+  }
+  assert.deepEqual(pullRequest((head) => {
+    editJson(join(head, 'publishers/alice.json'), (p) => { p.displayName = 'Alice Labs'; });
+  }).problems, []);
 });
 
 test('revocations are append-only', () => {
