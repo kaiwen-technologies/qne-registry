@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kaiwen-technologies/qne-registry/schemas/listing.v1.schema.json",
+  "title": "Store listing v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "moduleId",
+    "displayName",
+    "publisher",
+    "category",
+    "tags",
+    "defaultLocale",
+    "locales",
+    "assets",
+    "descriptions",
+    "links"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "moduleId": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/moduleId"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "publisher": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/publisherId"
+    },
+    "category": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/category"
+    },
+    "tags": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/tags"
+    },
+    "defaultLocale": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+    },
+    "locales": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+      },
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "icon",
+        "thumbnail"
+      ],
+      "properties": {
+        "icon": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^store/[A-Za-z0-9._/-]+\\.png$"
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^store/[A-Za-z0-9._/-]+\\.webp$"
+        },
+        "banner": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^store/[A-Za-z0-9._/-]+\\.webp$"
+        },
+        "screenshots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 240,
+            "pattern": "^store/[A-Za-z0-9._/-]+\\.webp$"
+          },
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      }
+    },
+    "descriptions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+      },
+      "maxProperties": 32,
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 240,
+        "pattern": "^store/[A-Za-z0-9._/-]+\\.md$"
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "repository": {
+          "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/httpsUrl"
+        },
+        "issues": {
+          "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/httpsUrl"
+        },
+        "website": {
+          "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/httpsUrl"
+        }
+      }
+    }
+  }
+}

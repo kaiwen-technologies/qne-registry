@@ -7,3 +7,12 @@ source PR -> validate (untrusted, no secrets) -> human review -> merge
 ```
 
 The client trusts signatures rooted in the Qne core, not the hosting location. Schemas owned by `qne` are vendored with their source commit and digest.
+
+| Stage | Code |
+|---|---|
+| validate | `validators/`, `scripts/check-pr.js` (base code, head files) |
+| pack | `scripts/pack.js` |
+| catalog | `scripts/catalog.js`, `scripts/build-release.js` |
+| sign | `scripts/sign.js`, `scripts/dsse.js` (Node built-ins only) |
+
+Release upload, catalog hosting, SBOM and provenance are not built. See `docs/PUBLISHING.md`.
