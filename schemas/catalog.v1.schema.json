@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kaiwen-technologies/qne-registry/schemas/catalog.v1.schema.json",
+  "title": "Catalog v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "version",
+    "generatedAt",
+    "expiresAt",
+    "publishers",
+    "modules",
+    "revocations"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "generatedAt": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/timestamp"
+    },
+    "expiresAt": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/timestamp"
+    },
+    "publishers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "displayName",
+          "official"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/publisherId"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "official": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "publisher",
+          "category",
+          "tags",
+          "firstPublishedAt",
+          "updatedAt",
+          "releases"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/moduleId"
+          },
+          "publisher": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/publisherId"
+          },
+          "category": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/category"
+          },
+          "tags": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/tags"
+          },
+          "firstPublishedAt": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/timestamp"
+          },
+          "updatedAt": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/timestamp"
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "version",
+                "sha256",
+                "size",
+                "url",
+                "manifestSha256",
+                "sdkRange",
+                "coreRange",
+                "platforms",
+                "permissions",
+                "publishedAt",
+                "sourceRevision"
+              ],
+              "properties": {
+                "version": {
+                  "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/releaseVersion"
+                },
+                "sha256": {
+                  "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/sha256"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "url": {
+                  "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/httpsUrl"
+                },
+                "manifestSha256": {
+                  "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/sha256"
+                },
+                "sdkRange": {
+                  "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/range"
+                },
+                "coreRange": {
+                  "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/range"
+                },
+                "platforms": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "windows-x64",
+                      "windows-arm64"
+                    ]
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "permissions": {
+                  "type": "array",
+                  "maxItems": 16,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "capability",
+                      "reasonKey"
+                    ],
+                    "properties": {
+                      "capability": {
+                        "enum": [
+                          "storage.module",
+                          "notifications.show",
+                          "clipboard.read",
+                          "clipboard.write",
+                          "network.fetch",
+                          "jobs.enqueue"
+                        ]
+                      },
+                      "reasonKey": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "hosts": {
+                        "type": "array",
+                        "maxItems": 16,
+                        "items": {
+                          "type": "string",
+                          "maxLength": 253
+                        }
+                      }
+                    }
+                  }
+                },
+                "publishedAt": {
+                  "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/timestamp"
+                },
+                "sourceRevision": {
+                  "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/revision"
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "revocations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "moduleId",
+          "versions",
+          "reason",
+          "revokedAt"
+        ],
+        "properties": {
+          "moduleId": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/moduleId"
+          },
+          "versions": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/range"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "revokedAt": {
+            "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/timestamp"
+          }
+        }
+      }
+    }
+  }
+}

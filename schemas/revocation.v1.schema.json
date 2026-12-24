@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kaiwen-technologies/qne-registry/schemas/revocation.v1.schema.json",
+  "title": "Revocation record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "moduleId",
+    "versions",
+    "reason",
+    "revokedAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "moduleId": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/moduleId"
+    },
+    "versions": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/range"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "revokedAt": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/timestamp"
+    }
+  }
+}

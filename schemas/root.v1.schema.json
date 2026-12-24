@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kaiwen-technologies/qne-registry/schemas/root.v1.schema.json",
+  "title": "Root metadata v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "version",
+    "expiresAt",
+    "keys",
+    "roles"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "expiresAt": {
+      "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/timestamp"
+    },
+    "keys": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": {
+        "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/sha256"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "algorithm",
+          "publicKey"
+        ],
+        "properties": {
+          "algorithm": {
+            "const": "ed25519"
+          },
+          "publicKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]{43}=$"
+          }
+        }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "catalog"
+      ],
+      "properties": {
+        "root": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "keyIds",
+            "threshold"
+          ],
+          "properties": {
+            "keyIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/sha256"
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "threshold": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "catalog": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "keyIds",
+            "threshold"
+          ],
+          "properties": {
+            "keyIds": {
+              "type": "array",
+              "items": {
+                "$ref": "https://github.com/kaiwen-technologies/qne-registry/schemas/common.v1.schema.json#/$defs/sha256"
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "threshold": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      }
+    }
+  }
+}
