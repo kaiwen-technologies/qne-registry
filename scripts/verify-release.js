@@ -24,15 +24,19 @@ export function verifyRelease({ site, appRoot, previous, now = new Date() }) {
   const play = (/** @type {Uint8Array | null} */ held) => {
     const client = new Client(appRoot);
     let waiting = held;
+    /** @type {Refused | undefined} */
+    let reason;
     // The catalog it holds was accepted under one of these roots, when it was new.
     const recall = () => {
       if (!waiting) return;
-      const { generatedAt } = JSON.parse(Buffer.from(JSON.parse(Buffer.from(waiting).toString()).payload, 'base64').toString());
+      const { generatedAt } = payload(waiting);
       try {
         client.updateCatalog(waiting, new Date(generatedAt));
         waiting = null;
       } catch (error) {
-        if (!(error instanceof Refused) || error.code !== 'threshold') throw error;
+        // A later root may have accepted it.
+        if (!(error instanceof Refused) || !['threshold', 'root-expired'].includes(error.code)) throw error;
+        reason = error;
       }
     };
     recall();
@@ -43,14 +47,14 @@ export function verifyRelease({ site, appRoot, previous, now = new Date() }) {
       client.updateRoot(readFileSync(join(site, `${version}.root.dsse.json`)));
       recall();
     }
-    if (waiting) throw new Refused('threshold', 'no root here accepts the previous catalog');
+    if (reason && waiting) throw new Refused(reason.code, 'no root here accepts the previous catalog');
     return { catalog: client.updateCatalog(catalogBytes, now), root: client.root };
   };
 
   const { catalog, root } = play(null);
   if (previous) play(previous);
 
-  const releases = new Map(catalog.modules.flatMap((m) => m.releases.map((r) => [`${m.id}-${r.version}.wmod`, r])));
+  const releases = releasesOf(catalog);
   const artifacts = join(site, 'artifacts');
   const packages = existsSync(artifacts) ? readdirSync(artifacts) : [];
   for (const name of packages) {
@@ -60,17 +64,23 @@ export function verifyRelease({ site, appRoot, previous, now = new Date() }) {
       throw new Refused('package', `${name} does not match the catalog`);
     }
   }
-  const known = new Set(previous ? releaseNames(previous) : []);
-  for (const name of releases.keys()) {
-    if (!known.has(name) && !packages.includes(name)) throw new Refused('package', `${name} is new but not here`);
+  const known = previous ? releasesOf(payload(previous)) : new Map();
+  for (const [name, release] of releases) {
+    const before = known.get(name);
+    // The package that is already online stays, so nothing about it may change.
+    if (before && ['sha256', 'size', 'manifestSha256'].some((field) => before[field] !== release[field])) {
+      throw new Refused('package', `${name} was published with other content`);
+    }
+    if (!before && !packages.includes(name)) throw new Refused('package', `${name} is new but not here`);
   }
   return { version: catalog.version, rootVersion: root.version, expiresAt: catalog.expiresAt, packages: packages.length };
 }
 
-function releaseNames(envelope) {
-  const { modules } = JSON.parse(Buffer.from(JSON.parse(Buffer.from(envelope).toString()).payload, 'base64').toString());
-  return modules.flatMap((m) => m.releases.map((r) => `${m.id}-${r.version}.wmod`));
-}
+/** Reads what an envelope holds, without checking anything. */
+const payload = (envelope) => JSON.parse(Buffer.from(JSON.parse(Buffer.from(envelope).toString()).payload, 'base64').toString());
+
+/** Every release, by the name of its package. */
+const releasesOf = ({ modules }) => new Map(modules.flatMap((m) => m.releases.map((r) => [`${m.id}-${r.version}.wmod`, r])));
 
 if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href) {
   const text = { type: /** @type {const} */ ('string') };

@@ -177,6 +177,102 @@ test('an envelope is read as strictly as in the app', () => {
   assert.equal(root((r) => { r.roles.catalog.keyIds = ['0'.repeat(64)]; }), 'invalid');
   assert.equal(root((r) => { r.keys[catalogKey.id] = newKey().entry; }), 'invalid');
   assert.equal(root((r) => { r.version = 3; }), 'root-version');
+  assert.equal(root((r) => { r.expiresAt = '2098-02-30T00:00:00Z'; }), 'malformed');
+  assert.equal(root((r) => { r.expiresAt = '2096-02-29T23:59:59.5Z'; }), 'accept');
+
+  // One key replaced by other bytes, under the id that fits them.
+  const withKey = (raw, publicKey = Buffer.from(raw).toString('base64')) => root((r) => {
+    delete r.keys[catalogKey.id];
+    r.keys[keyId(raw)] = { algorithm: 'ed25519', publicKey };
+    r.roles.catalog.keyIds = [keyId(raw)];
+  });
+  const raw = Buffer.from(catalogKey.entry.publicKey, 'base64');
+  assert.equal(withKey(raw), 'accept');
+  const point = (first, rest, last) => Buffer.from([first, ...Array(30).fill(rest), last]);
+  const unusable = {
+    identity: point(1, 0, 0), 'identity, sign set': point(1, 0, 0x80), 'order 4': point(0, 0, 0),
+    'order 2': point(0xec, 0xff, 0x7f), 'identity written as p + 1': point(0xee, 0xff, 0x7f),
+    'order 8': Buffer.from('c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a', 'hex'),
+    'the other order 8': Buffer.from('26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05', 'hex'),
+    'not on the curve': point(2, 0, 0),
+  };
+  for (const [name, value] of Object.entries(unusable)) assert.equal(withKey(value), 'invalid', name);
+  // The last two bits before "=" have to be zero.
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const text = catalogKey.entry.publicKey;
+  assert.equal(withKey(raw, `${text.slice(0, 42)}${letters[letters.indexOf(text[42]) + 1]}=`), 'invalid');
+
+  assert.equal(code(bytes({ ...good, signatures: [signature, { ...signature, keyid: 5 }] })), 'malformed');
+  /** Signs text that JSON.stringify would not write. */
+  const written = (type, value, key, from, to) => {
+    const changed = JSON.stringify(value).replace(from, to);
+    assert.notEqual(changed, JSON.stringify(value));
+    return code(bytes(signEnvelope(PAYLOAD_TYPES[type], Buffer.from(changed), key.privateKey)), type);
+  };
+  assert.equal(written('root', next, rootKey, '"threshold":1', '"threshold":1.0'), 'malformed');
+  assert.equal(written('catalog', first.catalog, catalogKey, '"version":1,', '"version":1e0,'), 'malformed');
+  assert.equal(written('catalog', first.catalog, catalogKey, /"displayName":"/, '"displayName":"\\ud800'), 'malformed');
+  assert.equal(written('catalog', first.catalog, catalogKey, /"displayName":"/, '"displayName":"1.5 \\ud83d\\ude00 '), 'accept');
+});
+
+test('a signed catalog that the app cannot read is refused', () => {
+  const { appRoot, catalogKey, first } = published();
+  const code = (change) => {
+    const catalog = structuredClone(first.catalog);
+    change(catalog);
+    try {
+      new Client(appRoot).updateCatalog(bytes(signed('catalog', catalog, catalogKey)), NOW);
+    } catch (error) {
+      if (error instanceof Refused) return error.code;
+      throw error;
+    }
+    return 'accept';
+  };
+  const release = (change) => code((c) => change(c.modules[0].releases[0], c));
+  const revoke = (versions) => code((c) => {
+    c.revocations.push({ moduleId: 'official.gone', versions, reason: 'bad', revokedAt: c.generatedAt });
+  });
+  assert.equal(code(() => {}), 'accept');
+  assert.equal(revoke('<2.0.0'), 'accept');
+  assert.equal(revoke('all'), 'malformed');
+  assert.equal(release((r) => { r.sdkRange = '>=0.1.0 <2.0.0'; }), 'malformed');
+  assert.equal(release((r) => { r.coreRange = '1 || 2'; }), 'malformed');
+  assert.equal(code((c) => { c.publishers.push(c.publishers[0]); }), 'invalid');
+  assert.equal(code((c) => { c.modules.push(c.modules[0]); }), 'invalid');
+  assert.equal(code((c) => { c.modules[0].publisher = 'ghost'; }), 'invalid');
+  assert.equal(release((r, c) => { c.modules[0].releases.push(r); }), 'invalid');
+  assert.equal(release((r) => { r.url = 'https://user@example.com/a'; }), 'malformed');
+  const never = '2026-02-30T00:00:00Z';
+  for (const change of [
+    (c) => { c.generatedAt = never; }, (c) => { c.expiresAt = '2098-04-31T00:00:00Z'; },
+    (c) => { c.modules[0].firstPublishedAt = never; }, (c) => { c.modules[0].updatedAt = never; },
+    (c) => { c.modules[0].releases[0].publishedAt = never; },
+    (c) => { c.revocations.push({ moduleId: 'official.gone', versions: '1', reason: 'bad', revokedAt: never }); },
+  ]) assert.equal(code(change), 'malformed', String(change));
+});
+
+test('a publication goes on after the root in the app has expired', () => {
+  const { rootKey, catalogKey, second, previous } = published();
+  const now = later(1);
+  // It expired before the previous catalog was made, which the second root accepted.
+  const expired = rootDocument(1, rootKey, catalogKey, later(-1).toISOString());
+  const appRoot = bytes(signed('root', expired, rootKey));
+  const input = { site: second.site, appRoot, previous, now };
+  refused('root-expired', input);
+  put(join(second.site, '2.root.dsse.json'), signed('root', rootDocument(2, rootKey, catalogKey), rootKey));
+  assert.equal(verifyRelease(input).rootVersion, 2);
+});
+
+test('a release that is already public cannot change', () => {
+  const { second, appRoot, previous, catalogKey } = published();
+  const input = { site: second.site, appRoot, previous, now: later(1) };
+  for (const [field, value] of [['sha256', '0'.repeat(64)], ['size', 1], ['manifestSha256', '0'.repeat(64)]]) {
+    const catalog = structuredClone(second.catalog);
+    const old = catalog.modules.flatMap((m) => m.releases).find((r) => r.version !== '9.0.0');
+    old[field] = value;
+    put(join(second.site, 'catalog.dsse.json'), signed('catalog', catalog, catalogKey));
+    refused('package', input);
+  }
 });
 
 test('the command says what clients would do', () => {

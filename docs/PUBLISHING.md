@@ -37,7 +37,7 @@ node scripts/verify-release.js --site <folder> --app-root <root inside the app> 
 
 Use `--first` instead of `--previous` only for the very first publication. The check plays a new installation and one that is up to date. It needs no key. The file names follow ADR-0011 in `qne`, which is still proposed.
 
-It refuses a restarted version count, a missing or wrongly signed root, an expired file, a catalog above the 8 MiB that clients read, and a new package that is missing or does not match. It does not check that the files are reachable, or that the packages are good.
+It refuses a restarted version count, a missing or wrongly signed root, an expired file, a catalog above the 8 MiB that clients read, a catalog or root that the app cannot read or whose content breaks one of its rules, a public release whose content changed, and a new package that is missing or does not match. It does not check that the files are reachable, or that the packages are good.
 
 ## Still to be built before real publishing
 
