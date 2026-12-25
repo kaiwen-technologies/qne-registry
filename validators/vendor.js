@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { listFiles } from './tree.js';
 
 export const VENDOR_DIR = fileURLToPath(new URL('../vendor/qne', import.meta.url));
-export const VENDORED_PATHS = ['schemas/module-manifest.v1.schema.json', 'fixtures/manifests'];
+export const VENDORED_PATHS = ['schemas/module-manifest.v1.schema.json', 'fixtures/manifests', 'fixtures/trust'];
 
 /** @param {string | Uint8Array} bytes */
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');

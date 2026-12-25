@@ -1,6 +1,6 @@
 {
   "repository": "kaiwen-technologies/qne",
-  "commit": "102400942e69143b11196737dc64aa9c27fe41b9",
+  "commit": "85c2e700bb9e346b164c2354fc5dc7250f9cefd8",
   "files": {
     "fixtures/manifests/invalid-schema/backslash-entrypoint.json": "8ffd246e0b8ed174011622739286502eab5b98407d8d8aeb2aa0228bfb386c54",
     "fixtures/manifests/invalid-schema/bad-version.json": "7de4e20dbe449e97937034c50c7236b796c7079e53453a9740de467e50166519",
@@ -28,6 +28,7 @@
     "fixtures/manifests/invalid-semantic/wildcard-host.json": "fa7f10b5124e55fcf057bc9c39d7a2515035b38347ed8242026e705d81efc08a",
     "fixtures/manifests/valid/full.json": "36ce5207849ef8d07e870214132144c6d9760ea709eeb7bf3efc04077a25f33b",
     "fixtures/manifests/valid/minimal.json": "b267880895d40e8cee58e4911e1b996e532925b7ff69d39266606002454a2044",
+    "fixtures/trust/vectors.json": "5029378f340518e18f8cde221882f201d2195f7fc694e7fc0c9a3e722bc277a9",
     "schemas/module-manifest.v1.schema.json": "8bff9fe09396722093e8608c4bcb946124617a585df65bb8e2f08d9a6a5af38b"
   }
 }
