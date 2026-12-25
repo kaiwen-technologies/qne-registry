@@ -17,6 +17,30 @@ export function rawPublicKey(key) {
   return createPublicKey(key).export({ type: 'spki', format: 'der' }).subarray(SPKI_PREFIX.length);
 }
 
+const P = 2n ** 255n - 19n;
+const D = 37095705934669439343138083508754565189542113879843219016388785533085940283555n;
+/** The y of every point whose order divides 8. */
+const SMALL_ORDER = new Set([0n, 1n, P - 1n,
+  2707385501144840649318225287225658788936804267575313519463743609750303402022n,
+  55188659117513257062467267217118295137698188065244968500265048394206261417927n]);
+
+function power(base, exponent) {
+  let result = 1n;
+  for (let b = base % P, e = exponent; e > 0n; e >>= 1n, b = b * b % P) if (e & 1n) result = result * b % P;
+  return result;
+}
+
+/** Whether these 32 bytes are a point of the curve that can be a key. OpenSSL does not tell. */
+export function isUsablePublicKey(raw) {
+  if (raw.length !== 32) return false;
+  const y = (BigInt(`0x${Buffer.from(raw).reverse().toString('hex')}`) & (2n ** 255n - 1n)) % P;
+  if (SMALL_ORDER.has(y)) return false;
+  // x² = (y² - 1) / (dy² + 1) has a solution if it is a square (Euler's criterion).
+  const square = y * y % P;
+  const x2 = (square - 1n + P) * power(D * square + 1n, P - 2n) % P;
+  return power(x2, (P - 1n) / 2n) === 1n;
+}
+
 export const keyId = (raw) => createHash('sha256').update(raw).digest('hex');
 
 /** Accepts PKCS#8 as PEM or as base64 DER. */

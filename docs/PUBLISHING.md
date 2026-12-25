@@ -27,6 +27,18 @@ So do not store a production signing key in GitHub until protection exists (paid
    `QNE_SIGNING_KEY="$(cat root.pem)" node scripts/sign.js --type root --in root.json --sha256 <sha256sum of root.json> --out root.dsse.json`
 4. In GitHub set the variables `QNE_PUBLISHING_ENABLED=true` and `QNE_ARTIFACT_URL_BASE` (https, where packages will live), the environment `signing`, and in it the secret `QNE_CATALOG_SIGNING_KEY` (PEM or base64 PKCS#8).
 
+## Before every publication
+
+Put what will be served in one folder: `catalog.dsse.json`, every root since the one inside the app as `<version>.root.dsse.json`, and the new packages in `artifacts/`. Then ask whether clients would accept it:
+
+```
+node scripts/verify-release.js --site <folder> --app-root <root inside the app> --previous <published catalog>
+```
+
+Use `--first` instead of `--previous` only for the very first publication. The check plays a new installation and one that is up to date. It needs no key. The file names follow ADR-0011 in `qne`, which is still proposed.
+
+It refuses a restarted version count, a missing or wrongly signed root, an expired file, a catalog above the 8 MiB that clients read, a catalog or root that the app cannot read or whose content breaks one of its rules, a public release whose content changed, and a new package that is missing or does not match. It does not check that the files are reachable, or that the packages are good.
+
 ## Still to be built before real publishing
 
 - Uploading `.wmod` files to permanent storage and deploying the signed catalog and root.

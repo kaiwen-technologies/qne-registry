@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: SemVer.
 ## [Unreleased]
 
 ### Added
+- `scripts/verify-release.js` tells before a publication whether clients would accept it. The trust vectors shared with `qne` are vendored and tested.
 - Engineering governance.
 - Listing, publisher, revocation, root and catalog schemas; vendored module manifest contract.
 - Module, publisher and pull request validators.
