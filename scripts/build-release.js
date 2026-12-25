@@ -8,11 +8,13 @@ import { parseArgs } from 'node:util';
 import { parseStrictJson } from '../validators/json.js';
 import { loadRepository, printable } from '../validators/repo.js';
 import { sha256 } from '../validators/vendor.js';
+import { packageSbom, provenance } from './attest.js';
 import { assertCatalog, buildCatalog, releaseMetadata } from './catalog.js';
 import { verifyEnvelope } from './dsse.js';
-import { packModule } from './pack.js';
+import { readEntries, writeZip } from './pack.js';
 
 /**
+ * Writes catalog.json, the new packages in artifacts/, one SBOM for each in sbom/, and provenance.json.
  * `out` appears only when everything succeeded.
  * @param {{ root: string, out: string, previous: any, revision: string, urlBase: string, now?: Date, expiresDays?: number }} input
  */
@@ -23,33 +25,47 @@ export function buildRelease({ root, out, previous, revision, urlBase, now = new
   if (repo.problems.length) throw new Error(`repository is invalid:\n${repo.problems.map(printable).join('\n')}`);
   const temp = `${out}.${process.pid}.tmp`;
   try {
-    mkdirSync(join(temp, 'artifacts'), { recursive: true });
+    for (const dir of ['artifacts', 'sbom']) mkdirSync(join(temp, dir), { recursive: true });
     const candidates = [];
+    const subjects = [];
     for (const { dir, manifest, listing, files } of repo.modules) {
       if (dir.startsWith('modules/community/') && !repo.policy.communityPublishing) continue;
-      const source = join(root, dir);
-      const wmod = packModule(source, files);
+      // Read once, so that the package and its SBOM describe the same bytes.
+      const entries = readEntries(join(root, dir), files);
+      const manifestBytes = /** @type {{ data: Buffer }} */ (entries.find((e) => e.name === 'manifest.json')).data;
+      const wmod = writeZip(entries);
       const release = releaseMetadata({
-        manifest, manifestBytes: readFileSync(join(source, 'manifest.json')), wmod, urlBase,
+        manifest, manifestBytes, wmod, urlBase,
         publishedAt: now.toISOString(), sourceRevision: revision,
       });
       // Only new releases are uploaded and signed against.
       const known = previous?.modules.find((m) => m.id === manifest.id)?.releases.some((r) => r.version === manifest.version);
-      if (!known) writeFileSync(join(temp, 'artifacts', `${manifest.id}-${manifest.version}.wmod`), wmod);
+      if (!known) {
+        const name = `${manifest.id}-${manifest.version}`;
+        writeFileSync(join(temp, 'artifacts', `${name}.wmod`), wmod);
+        writeFileSync(join(temp, 'sbom', `${name}.cdx.json`), json(packageSbom({ manifest, entries, wmod, now })));
+        subjects.push({ name: `artifacts/${name}.wmod`, bytes: wmod });
+      }
       candidates.push({ id: manifest.id, publisher: manifest.publisher, category: listing.category, tags: listing.tags, release });
     }
     const catalog = buildCatalog({
       previous, candidates, now, expiresDays, publishers: repo.publishers,
       officialPublishers: repo.policy.officialPublishers, revocations: repo.revocations,
     });
-    const bytes = Buffer.from(`${JSON.stringify(catalog)}\n`);
+    const bytes = Buffer.from(json(catalog));
     writeFileSync(join(temp, 'catalog.json'), bytes);
+    subjects.push({ name: 'catalog.json', bytes });
+    writeFileSync(join(temp, 'provenance.json'), json(provenance({
+      subjects, revision, now, parameters: { urlBase, previousCatalogVersion: previous?.version ?? null },
+    })));
     renameSync(temp, out);
     return { catalog, digest: sha256(bytes) };
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
 }
+
+const json = (value) => `${JSON.stringify(value)}\n`;
 
 /** The previous catalog is only trusted with valid signatures. */
 export function readPublished(envelopePath, rootPath) {

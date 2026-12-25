@@ -13,7 +13,8 @@ The client trusts signatures rooted in the Qne core, not the hosting location. S
 | validate | `validators/`, `scripts/check-pr.js` (base code, head files) |
 | pack | `scripts/pack.js` |
 | catalog | `scripts/catalog.js`, `scripts/build-release.js` |
+| describe | `scripts/attest.js`: SBOM of each new package, provenance of the build, both unsigned |
 | sign | `scripts/sign.js`, `scripts/dsse.js` (Node built-ins only) |
 | check | `scripts/verify-release.js`, `scripts/client.js`: would clients accept it? |
 
-Release upload, catalog hosting, SBOM and provenance are not built. See `docs/PUBLISHING.md`.
+Release upload, catalog hosting and signed provenance are not built. See `docs/PUBLISHING.md`.

@@ -53,7 +53,8 @@ export function writeZip(entries) {
 }
 
 /** @param {string} dir @param {string[]} files packaged paths from `validateModule` */
-export function packModule(dir, files) {
+export function readEntries(dir, files) {
   if (!files.includes('manifest.json')) throw new Error('manifest.json is missing');
-  return writeZip(files.map((name) => ({ name, data: readFileSync(join(dir, name)) })));
+  return files.map((name) => ({ name, data: readFileSync(join(dir, name)) }));
 }
+

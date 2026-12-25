@@ -88,6 +88,8 @@ export function verifyEnvelope(envelope, root, role, payloadType = PAYLOAD_TYPES
     const raw = Buffer.from(root.keys[keyid].publicKey, 'base64');
     if (keyId(raw) !== keyid) continue;
     const key = createPublicKey({ key: Buffer.concat([SPKI_PREFIX, raw]), format: 'der', type: 'spki' });
+    // The first half of a signature is a point as well, and the app is as strict with it.
+    if (!isUsablePublicKey(Buffer.from(sig, 'base64').subarray(0, 32))) continue;
     if (verify(null, pae(payloadType, payload), key, Buffer.from(sig, 'base64'))) valid.add(keyid);
   }
   if (threshold < 1 || valid.size < threshold) throw new Error(`${role}: ${valid.size} valid signatures, ${threshold} needed`);

@@ -1,13 +1,13 @@
 // The release check agrees with the app, and refuses what clients would.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { generateKeyPairSync } from 'node:crypto';
+import { createHash, createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
 import { cpSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { buildRelease } from '../scripts/build-release.js';
 import { Client, Refused } from '../scripts/client.js';
-import { PAYLOAD_TYPES, keyId, rawPublicKey, signEnvelope } from '../scripts/dsse.js';
+import { PAYLOAD_TYPES, keyId, pae, rawPublicKey, signEnvelope } from '../scripts/dsse.js';
 import { verifyRelease } from '../scripts/verify-release.js';
 import { VENDOR_DIR } from '../validators/vendor.js';
 import { ROOT, editJson, makeRepository, put, tempDir } from './helpers.js';
@@ -213,6 +213,30 @@ test('an envelope is read as strictly as in the app', () => {
   assert.equal(written('catalog', first.catalog, catalogKey, '"version":1,', '"version":1e0,'), 'malformed');
   assert.equal(written('catalog', first.catalog, catalogKey, /"displayName":"/, '"displayName":"\\ud800'), 'malformed');
   assert.equal(written('catalog', first.catalog, catalogKey, /"displayName":"/, '"displayName":"1.5 \\ud83d\\ude00 '), 'accept');
+});
+
+test('a signature with a point of small order does not count', () => {
+  const { appRoot, catalogKey, first } = published();
+  const payload = bytes(first.catalog);
+  // Only the owner of the key can make one: R is the identity and S = H(R, A, M) * a.
+  const little = (raw) => BigInt(`0x${Buffer.from(raw).reverse().toString('hex')}`);
+  const sha512 = (...parts) => createHash('sha512').update(Buffer.concat(parts)).digest();
+  const seed = catalogKey.privateKey.export({ type: 'pkcs8', format: 'der' }).subarray(-32);
+  const half = sha512(seed).subarray(0, 32);
+  half[0] &= 248;
+  half[31] = (half[31] & 127) | 64;
+  const r = Buffer.from([1, ...Array(31).fill(0)]);
+  const publicKey = Buffer.from(catalogKey.entry.publicKey, 'base64');
+  const message = pae(PAYLOAD_TYPES.catalog, payload);
+  const order = 2n ** 252n + 27742317777372353535851937790883648493n;
+  const s = (little(sha512(r, publicKey, message)) * little(half)) % order;
+  const signature = Buffer.concat([r, Buffer.from(s.toString(16).padStart(64, '0'), 'hex').reverse()]);
+  assert.ok(verify(null, message, createPublicKey(catalogKey.privateKey), signature), 'OpenSSL accepts it');
+  const envelope = {
+    payloadType: PAYLOAD_TYPES.catalog, payload: payload.toString('base64'),
+    signatures: [{ keyid: catalogKey.id, sig: signature.toString('base64') }],
+  };
+  assert.throws(() => new Client(appRoot).updateCatalog(bytes(envelope), NOW), (error) => error instanceof Refused && error.code === 'threshold');
 });
 
 test('a signed catalog that the app cannot read is refused', () => {
