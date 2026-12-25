@@ -54,6 +54,10 @@ The build writes two kinds of description beside the packages. Neither is signed
 - `sbom/<module>-<version>.cdx.json` (CycloneDX 1.6): every file of a new package with its SHA-256, and the modules it needs. A library that was copied into a file cannot be told apart from the module's own code.
 - `provenance.json` (in-toto, SLSA v1): the digests of the catalog and the new packages, the commit, the lockfile, the Node version, and the workflow run. The commit is what the workflow passes in; the build does not compare it with the files.
 
+### Local build
+
+A build outside a GitHub-hosted runner names this section as its builder. It says nothing about the computer that made it.
+
 ## What the digest check covers
 
 The sign job checks that `catalog.json` is the file the build job reported and that new packages match it. It does not detect a compromised build. It runs `scripts/sign.js` and `scripts/dsse.js` from `main`, so review changes to them with that in mind.

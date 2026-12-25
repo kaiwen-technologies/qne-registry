@@ -66,20 +66,23 @@ test('the provenance covers the catalog and only the new packages', () => {
     const names = ['catalog.json', ...readdirSync(join(out, 'artifacts')).map((n) => `artifacts/${n}`)];
     assert.equal(names.length, count);
     assert.deepEqual(new Map(subject.map((s) => [s.name, s.digest.sha256])), new Map(names.map((n) => [n, sha256(readFileSync(join(out, n)))])));
-    assert.equal(predicate.buildDefinition.resolvedDependencies[0].digest.gitCommit, REVISION);
+    const { resolvedDependencies } = predicate.buildDefinition;
+    assert.equal(resolvedDependencies[0].digest.gitCommit, REVISION);
+    // in-toto wants one of these in every descriptor.
+    assert.ok(resolvedDependencies.every((d) => d.uri || d.digest || d.content));
   }
   assert.equal(read(second.out, 'provenance.json').predicate.buildDefinition.externalParameters.previousCatalogVersion, 1);
 });
 
 test('only a run on GitHub claims to be one', () => {
   const run = (env) => provenance({ subjects: [], revision: REVISION, parameters: {}, now: NOW, env }).predicate.runDetails;
-  assert.equal(run({}).builder.id, 'local');
+  assert.match(run({}).builder.id, /#local-build$/);
   assert.equal('invocationId' in run({}).metadata, false);
   const github = {
     RUNNER_ENVIRONMENT: 'github-hosted', GITHUB_SERVER_URL: 'https://github.com', GITHUB_REPOSITORY: 'o/r',
     GITHUB_RUN_ID: '7', GITHUB_RUN_ATTEMPT: '2', QNE_SIGNING_KEY: 'secret',
   };
-  assert.equal(run({ ...github, RUNNER_ENVIRONMENT: 'self-hosted' }).builder.id, 'local');
+  assert.match(run({ ...github, RUNNER_ENVIRONMENT: 'self-hosted' }).builder.id, /#local-build$/);
   const { builder, metadata } = run(github);
   assert.match(builder.id, /github-hosted$/);
   assert.equal(metadata.invocationId, 'https://github.com/o/r/actions/runs/7/attempts/2');

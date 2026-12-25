@@ -57,11 +57,11 @@ export function provenance({ subjects, revision, parameters, now, env = process.
         resolvedDependencies: [
           { uri: `git+${REPOSITORY}`, digest: { gitCommit: revision } },
           { name: 'pnpm-lock.yaml', digest: { sha256: sha256(lockfile) } },
-          { name: 'node', annotations: { version: process.versions.node } },
+          { uri: `pkg:generic/node@${process.versions.node}` },
         ],
       },
       runDetails: {
-        builder: { id: run ? 'https://github.com/actions/runner/github-hosted' : 'local' },
+        builder: { id: run ? 'https://github.com/actions/runner/github-hosted' : `${REPOSITORY}/blob/main/docs/PUBLISHING.md#local-build` },
         metadata: { ...(run && { invocationId: run }), startedOn: now.toISOString() },
       },
     },
