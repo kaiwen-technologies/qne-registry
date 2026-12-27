@@ -1,0 +1,5 @@
+{
+  "module.name": "Notes Lite",
+  "permission.storage": "Keeps your notes on this device.",
+  "route.home": "Notes"
+}

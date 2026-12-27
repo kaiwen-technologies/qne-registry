@@ -1,0 +1,71 @@
+# Build and sign, deliberately without publishing: nothing here creates a release
+# or deploys a catalog. It stays inert until the owner completes docs/PUBLISHING.md.
+name: Build and sign catalog
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && vars.QNE_PUBLISHING_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      catalog_sha256: ${{ steps.build.outputs.catalog_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.16.0
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm test
+      # --first is only right while no catalog has ever been published.
+      - id: build
+        env:
+          REVISION: ${{ github.sha }}
+          URL_BASE: ${{ vars.QNE_ARTIFACT_URL_BASE }}
+        run: node scripts/build-release.js --first --revision "$REVISION" --url-base "$URL_BASE" --out release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-release
+          path: release
+          retention-days: 7
+          if-no-files-found: error
+
+  # No dependency install and no module source: only the signer from main.
+  sign:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.16.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-release
+          path: release
+      - env:
+          QNE_SIGNING_KEY: ${{ secrets.QNE_CATALOG_SIGNING_KEY }}
+          CATALOG_SHA256: ${{ needs.build.outputs.catalog_sha256 }}
+        run: |
+          mkdir -p release/artifacts
+          node scripts/sign.js --type catalog --in release/catalog.json --sha256 "$CATALOG_SHA256" --artifacts release/artifacts --out catalog.dsse.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-catalog
+          path: catalog.dsse.json
+          retention-days: 7

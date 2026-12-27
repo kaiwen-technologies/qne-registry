@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "official.counter",
+  "displayName": "Counter",
+  "publisher": "qne-official",
+  "category": "productivity",
+  "tags": [
+    "sample"
+  ],
+  "defaultLocale": "en",
+  "locales": [
+    "en",
+    "tr"
+  ],
+  "assets": {
+    "icon": "store/icon.png",
+    "thumbnail": "store/thumbnail.webp",
+    "screenshots": [
+      "store/screenshots/01-overview.webp"
+    ]
+  },
+  "descriptions": {
+    "en": "store/descriptions/en.md"
+  },
+  "links": {
+    "repository": "https://github.com/kaiwen-technologies/qne-registry"
+  }
+}

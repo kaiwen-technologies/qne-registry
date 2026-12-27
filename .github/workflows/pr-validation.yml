@@ -1,0 +1,60 @@
+# Everything in a pull request is untrusted. Read-only token, no secrets, no cache.
+name: PR validation
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  # Runs the proposed code, so its result is only as trustworthy as the diff.
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.16.0
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm test
+      - run: pnpm validate
+
+  # Runs the validators of the base commit over the proposed files.
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: head
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      # Only true until the pipeline itself is on the base branch.
+      - name: Note a base without the gate
+        if: hashFiles('base/scripts/check-pr.js') == ''
+        run: echo "::warning::the base branch has no PR gate yet; nothing was checked here"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: hashFiles('base/scripts/check-pr.js') != ''
+        with:
+          package_json_file: base/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: hashFiles('base/scripts/check-pr.js') != ''
+        with:
+          node-version: 22.16.0
+          package-manager-cache: false
+      - if: hashFiles('base/scripts/check-pr.js') != ''
+        run: pnpm --dir base install --frozen-lockfile --ignore-scripts --prod
+      - if: hashFiles('base/scripts/check-pr.js') != ''
+        env:
+          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+        run: node base/scripts/check-pr.js --base base --head head
